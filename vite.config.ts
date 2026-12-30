@@ -281,8 +281,49 @@ function multiSourcePlugin(): Plugin {
   };
 }
 
+function mdProxyPlugin(): Plugin {
+  return {
+    name: 'mangadex-page-proxy',
+    configureServer(server) {
+      server.middlewares.use('/api/md-proxy', async (req, res) => {
+        try {
+          const parsed = new URL(req.url || '', 'http://localhost');
+          const target = parsed.searchParams.get('url') || '';
+          if (!target.startsWith('https://')) {
+            res.statusCode = 400;
+            res.end('Invalid URL');
+            return;
+          }
+          const tUrl = new URL(target);
+          const allowed =
+            tUrl.hostname === 'uploads.mangadex.org' ||
+            tUrl.hostname === 'mangadex.network' ||
+            tUrl.hostname.endsWith('.mangadex.network');
+          if (!allowed) {
+            res.statusCode = 403;
+            res.end('Host not allowed');
+            return;
+          }
+          const upstream = await fetch(target, {
+            headers: { 'User-Agent': 'curl/8.0.0' },
+          });
+          res.statusCode = upstream.status;
+          res.setHeader('Content-Type', upstream.headers.get('content-type') || 'image/jpeg');
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Cache-Control', 'public, max-age=3600');
+          const buf = Buffer.from(await upstream.arrayBuffer());
+          res.end(buf);
+        } catch (err) {
+          res.statusCode = 502;
+          res.end(err instanceof Error ? err.message : 'Proxy error');
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), multiSourcePlugin()],
+  plugins: [react(), mdProxyPlugin(), multiSourcePlugin()],
   server: {
     port: 5174,
     proxy: {
