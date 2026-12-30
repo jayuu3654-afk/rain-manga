@@ -71,10 +71,23 @@ function pickLocalized(map?: Record<string, string>): string {
   return map.en || map['ja-ro'] || map['ko-ro'] || map.ja || map.ko || Object.values(map)[0] || '';
 }
 
+function proxyImageUrl(directUrl: string): string {
+  if (CUSTOM_PROXY) {
+    return `${CUSTOM_PROXY.replace(/\/$/, '')}?img=${encodeURIComponent(directUrl)}`;
+  }
+  if (SUPABASE_URL) {
+    return `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/mangadex-proxy?img=${encodeURIComponent(directUrl)}`;
+  }
+  if (import.meta.env.DEV && directUrl.startsWith('https://uploads.mangadex.org/')) {
+    return directUrl.replace('https://uploads.mangadex.org', '/api/md-covers');
+  }
+  return directUrl;
+}
+
 function coverUrl(mangaId: string, filename?: string, size: '256' | '512' | 'full' = '512'): string | undefined {
   if (!filename) return undefined;
   const suffix = size === 'full' ? filename : `${filename}.${size}.jpg`;
-  return `https://uploads.mangadex.org/covers/${mangaId}/${suffix}`;
+  return proxyImageUrl(`https://uploads.mangadex.org/covers/${mangaId}/${suffix}`);
 }
 
 interface RawManga {
@@ -236,5 +249,5 @@ export async function getChapterPages(chapterId: string): Promise<ChapterPages> 
 
 export function buildPageUrl(pages: ChapterPages, file: string, dataSaver: boolean): string {
   const folder = dataSaver ? 'data-saver' : 'data';
-  return `${pages.baseUrl}/${folder}/${pages.hash}/${file}`;
+  return proxyImageUrl(`${pages.baseUrl}/${folder}/${pages.hash}/${file}`);
 }

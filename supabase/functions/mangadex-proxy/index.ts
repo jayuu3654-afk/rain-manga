@@ -1,4 +1,4 @@
-// Rain Manga — Supabase Deno Edge Function CORS Proxy for MangaDex API
+// Rain Manga — Supabase Deno Edge Function CORS + Image Proxy for MangaDex
 // Deploy with: supabase functions deploy mangadex-proxy --no-verify-jwt
 
 const corsHeaders = {
@@ -7,6 +7,8 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
+const ALLOWED_IMG_HOSTS = ['uploads.mangadex.org', 'mangadex.network'];
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -14,8 +16,32 @@ Deno.serve(async (req: Request) => {
 
   try {
     const url = new URL(req.url);
-    const path = url.searchParams.get('path') || '';
 
+    // 1. Image proxy mode (strips browser Sec-Fetch-Site headers so MangaDex returns 200)
+    const imgUrl = url.searchParams.get('img');
+    if (imgUrl) {
+      const parsed = new URL(imgUrl);
+      const allowed = ALLOWED_IMG_HOSTS.some(
+        (h) => parsed.hostname === h || parsed.hostname.endsWith(`.${h}`)
+      );
+      if (!allowed) {
+        return new Response('Forbidden image host', { status: 403, headers: corsHeaders });
+      }
+      const upstream = await fetch(imgUrl, {
+        headers: { 'User-Agent': 'RainManga/1.0' },
+      });
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': upstream.headers.get('content-type') || 'image/jpeg',
+          'Cache-Control': 'public, max-age=86400',
+        },
+      });
+    }
+
+    // 2. JSON API proxy mode
+    const path = url.searchParams.get('path') || '';
     if (!path.startsWith('/') || path.includes('..') || path.includes('://')) {
       return new Response(JSON.stringify({ error: 'Invalid path' }), {
         status: 400,
