@@ -233,6 +233,7 @@ export const ReaderPage: React.FC = () => {
                 alt={`Page ${i + 1}`}
                 loading={i < 3 ? 'eager' : 'lazy'}
                 decoding="async"
+                referrerPolicy="no-referrer"
                 className="w-full h-auto block select-none"
                 onMouseEnter={() => setPageIdx(i)}
               />
@@ -249,6 +250,7 @@ export const ReaderPage: React.FC = () => {
             <img
               src={buildPageUrl(pages, files[pageIdx], settings.dataSaver)}
               alt={`Page ${pageIdx + 1}`}
+              referrerPolicy="no-referrer"
               className="max-h-[86vh] w-auto max-w-full object-contain select-none"
             />
             <button

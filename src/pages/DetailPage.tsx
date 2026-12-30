@@ -16,6 +16,7 @@ export const DetailPage: React.FC = () => {
   const [loadingCh, setLoadingCh] = useState(true);
   const [lang, setLang] = useState(settings.preferredLang || 'en');
   const [order, setOrder] = useState<'desc' | 'asc'>('desc');
+  const [autoFallbackMsg, setAutoFallbackMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -25,11 +26,26 @@ export const DetailPage: React.FC = () => {
 
   useEffect(() => {
     if (!id) return;
+    let active = true;
     setLoadingCh(true);
+    setAutoFallbackMsg(null);
     getMangaChapters(id, lang, order, 200)
-      .then(setChapters)
-      .catch(() => setChapters([]))
-      .finally(() => setLoadingCh(false));
+      .then(async (list) => {
+        if (!active) return;
+        if (list.length === 0 && lang !== 'all') {
+          const allList = await getMangaChapters(id, 'all', order, 200);
+          if (!active) return;
+          setChapters(allList);
+          if (allList.length > 0) {
+            setAutoFallbackMsg(`No "${lang.toUpperCase()}" chapters on MangaDex — showing all available languages.`);
+          }
+        } else {
+          setChapters(list);
+        }
+      })
+      .catch(() => { if (active) setChapters([]); })
+      .finally(() => { if (active) setLoadingCh(false); });
+    return () => { active = false; };
   }, [id, lang, order]);
 
   if (loading) {
@@ -75,7 +91,21 @@ export const DetailPage: React.FC = () => {
         <div className="flex flex-col md:flex-row gap-8">
           <div className="w-[180px] sm:w-[220px] shrink-0">
             <div className="aspect-[2/3] overflow-hidden rounded-3xl border border-white/15 shadow-2xl bg-[#111]">
-              {manga.coverUrl && <img src={manga.coverUrl} alt={manga.title} className="h-full w-full object-cover" />}
+              {manga.coverUrl && (
+                <img
+                  src={manga.coverUrl}
+                  alt={manga.title}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = manga.coverUrl!.replace('/api/md-covers', 'https://uploads.mangadex.org').replace('.512.jpg', '');
+                    }
+                  }}
+                />
+              )}
             </div>
           </div>
 
@@ -165,6 +195,12 @@ export const DetailPage: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {autoFallbackMsg && (
+            <p className="mb-4 rounded-xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2 text-[12px] text-amber-200">
+              {autoFallbackMsg}
+            </p>
+          )}
 
           {loadingCh ? (
             <div className="py-12 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-white/60" /></div>

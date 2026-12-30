@@ -32,7 +32,15 @@ export const MangaCard: React.FC<MangaCardProps> = ({ manga, compact, progress, 
             alt={manga.title}
             loading="lazy"
             decoding="async"
+            referrerPolicy="no-referrer"
             className="h-full w-full object-cover"
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (!img.dataset.fallback && manga.coverUrl) {
+                img.dataset.fallback = '1';
+                img.src = manga.coverUrl.replace('/api/md-covers', 'https://uploads.mangadex.org').replace('.512.jpg', '');
+              }
+            }}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs text-white/40">
