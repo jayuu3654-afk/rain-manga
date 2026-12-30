@@ -270,10 +270,11 @@ export async function getMangaChapters(
 }
 
 export async function getChapterPages(chapterId: string): Promise<ChapterPages> {
+  const realId = decodeChapterParam(chapterId);
   const res = await fetchMD<{
     baseUrl: string;
     chapter: { hash: string; data: string[]; dataSaver: string[] };
-  }>(`/at-home/server/${encodeURIComponent(chapterId)}`, 60_000);
+  }>(`/at-home/server/${encodeURIComponent(realId)}`, 60_000);
 
   return {
     baseUrl: res.baseUrl,

@@ -15,7 +15,14 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { buildPageUrl, getChapterPages, getMangaChapters, getMangaDetail } from '../lib/mangadex';
+import {
+  buildPageUrl,
+  decodeChapterParam,
+  encodeChapterParam,
+  getChapterPages,
+  getMangaChapters,
+  getMangaDetail,
+} from '../lib/mangadex';
 import { downloadChapterCbz } from '../lib/downloader';
 import {
   getOfflineChapterBlobs,
@@ -66,9 +73,14 @@ export const ReaderPage: React.FC = () => {
 
   const pageElsRef = useRef<Map<number, HTMLImageElement>>(new Map());
 
+  const realChapterId = useMemo(
+    () => (chapterId ? decodeChapterParam(chapterId) : ''),
+    [chapterId]
+  );
+
   const currentChapter = useMemo(
-    () => chapters.find((c) => c.id === chapterId),
-    [chapters, chapterId]
+    () => chapters.find((c) => c.id === realChapterId || c.id === chapterId),
+    [chapters, realChapterId, chapterId]
   );
 
   const ordered = useMemo(
@@ -78,7 +90,7 @@ export const ReaderPage: React.FC = () => {
       ),
     [chapters]
   );
-  const chPos = ordered.findIndex((c) => c.id === chapterId);
+  const chPos = ordered.findIndex((c) => c.id === realChapterId || c.id === chapterId);
   const prevChapter = chPos > 0 ? ordered[chPos - 1] : null;
   const nextChapter = chPos >= 0 && chPos < ordered.length - 1 ? ordered[chPos + 1] : null;
 
@@ -220,7 +232,7 @@ export const ReaderPage: React.FC = () => {
 
   const goChapter = (ch: ChapterItem) => {
     setShowDrawer(false);
-    navigate(`/read/${mangaId}/${ch.id}`, { state: { manga, chapters }, replace: true });
+    navigate(`/read/${mangaId}/${encodeChapterParam(ch.id)}`, { state: { manga, chapters }, replace: true });
   };
 
   const toggleOfflineSave = async () => {
@@ -397,7 +409,7 @@ export const ReaderPage: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {ordered.map((ch) => {
-                const active = ch.id === chapterId;
+                const active = ch.id === realChapterId || ch.id === chapterId;
                 return (
                   <button
                     key={ch.id}
