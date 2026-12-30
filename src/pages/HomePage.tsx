@@ -77,7 +77,7 @@ export const HomePage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-black pb-20">
+    <div className="min-h-screen bg-black pb-28 md:pb-20">
       <HeroSpotlight items={[...popular.slice(0, 4), ...manhwa.slice(0, 2)]} />
 
       <div className="-mt-6 relative z-20 space-y-2">

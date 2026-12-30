@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MangaProvider } from './context/MangaContext';
 import { Navbar } from './components/Navbar';
+import { BottomNav } from './components/BottomNav';
 import { SearchModal } from './components/SearchModal';
 import { HomePage } from './pages/HomePage';
 import { BrowsePage } from './pages/BrowsePage';
@@ -25,6 +26,7 @@ const Shell: React.FC = () => {
         <Route path="/library" element={<LibraryPage />} />
         <Route path="*" element={<HomePage />} />
       </Routes>
+      {!isReader && <BottomNav />}
     </div>
   );
 };

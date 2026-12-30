@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { BookOpen, Download, Library, Search } from 'lucide-react';
+import { BookOpen, Download, Search } from 'lucide-react';
 import { useManga } from '../context/MangaContext';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -87,21 +87,15 @@ export const Navbar: React.FC = () => {
           )}
           <button
             onClick={() => setSearchOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-white/[0.08] px-3.5 py-1.5 text-[13px] text-white/80 border border-white/10 hover:bg-white/[0.15] hover:text-white transition"
+            className="flex h-9 w-9 sm:h-auto sm:w-auto items-center justify-center gap-2 rounded-full bg-white/[0.08] sm:px-3.5 sm:py-1.5 text-[13px] text-white/80 border border-white/10 hover:bg-white/[0.15] hover:text-white transition"
+            aria-label="Search"
           >
-            <Search className="h-3.5 w-3.5" />
+            <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             <span className="hidden sm:inline">Search</span>
             <kbd className="hidden sm:inline rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/60">
               ⌘K
             </kbd>
           </button>
-          <Link
-            to="/library"
-            className="md:hidden flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] text-white/80 border border-white/10"
-            aria-label="Library"
-          >
-            <Library className="h-3.5 w-3.5" />
-          </Link>
         </div>
       </nav>
     </header>

@@ -10,9 +10,17 @@ import {
   ScrollText,
   SlidersHorizontal,
 } from 'lucide-react';
-import { buildPageUrl, getChapterPages, getMangaChapters, getMangaDetail } from '../lib/mangadex';
+import {
+  buildPageUrl,
+  decodeChapterParam,
+  encodeChapterParam,
+  getChapterPages,
+  getExternalPages,
+  getMangaChapters,
+  getMangaDetail,
+} from '../lib/mangadex';
 import { downloadChapterCbz } from '../lib/downloader';
-import { ChapterItem, ChapterPages, MangaSummary, ReaderTheme, ReaderWidth } from '../types/manga';
+import { ChapterItem, ChapterPages, MangaSource, MangaSummary, ReaderTheme, ReaderWidth } from '../types/manga';
 import { useManga } from '../context/MangaContext';
 
 const THEME_CLASS: Record<ReaderTheme, string> = {
@@ -29,12 +37,19 @@ const WIDTH_CLASS: Record<ReaderWidth, string> = {
 };
 
 export const ReaderPage: React.FC = () => {
-  const { mangaId, chapterId } = useParams<{ mangaId: string; chapterId: string }>();
+  const { mangaId, chapterId: rawChapterId } = useParams<{ mangaId: string; chapterId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
   const { settings, updateSettings, recordProgress } = useManga();
 
-  const locState = (location.state || {}) as { manga?: MangaSummary; chapters?: ChapterItem[] };
+  const locState = (location.state || {}) as {
+    manga?: MangaSummary;
+    chapters?: ChapterItem[];
+    source?: MangaSource;
+  };
+  const querySource = new URLSearchParams(location.search).get('source') as MangaSource | null;
+  const activeSource: MangaSource = querySource || locState.source || 'mangadex';
+  const chapterId = useMemo(() => (rawChapterId ? decodeChapterParam(rawChapterId) : ''), [rawChapterId]);
   const [manga, setManga] = useState<MangaSummary | null>(locState.manga || null);
   const [chapters, setChapters] = useState<ChapterItem[]>(locState.chapters || []);
   const [pages, setPages] = useState<ChapterPages | null>(null);
@@ -78,11 +93,15 @@ export const ReaderPage: React.FC = () => {
     setLoading(true);
     setPageIdx(0);
     window.scrollTo({ top: 0 });
-    getChapterPages(chapterId)
+    const req =
+      activeSource !== 'mangadex'
+        ? getExternalPages(activeSource, chapterId)
+        : getChapterPages(chapterId);
+    req
       .then(setPages)
       .catch(() => setPages(null))
       .finally(() => setLoading(false));
-  }, [chapterId]);
+  }, [chapterId, activeSource]);
 
   const files = useMemo(
     () => (pages ? (settings.dataSaver ? pages.dataSaver : pages.data) : []),
@@ -119,7 +138,10 @@ export const ReaderPage: React.FC = () => {
   }, [settings.mode, files.length]);
 
   const goChapter = (ch: ChapterItem) => {
-    navigate(`/read/${mangaId}/${ch.id}`, { state: { manga, chapters }, replace: true });
+    const src = ch.source || activeSource;
+    const encoded = encodeChapterParam(ch.id);
+    const url = src === 'mangadex' ? `/read/${mangaId}/${encoded}` : `/read/${mangaId}/${encoded}?source=${src}`;
+    navigate(url, { state: { manga, chapters, source: src }, replace: true });
   };
 
   return (
@@ -141,6 +163,7 @@ export const ReaderPage: React.FC = () => {
             <h1 className="truncate text-[14.5px] font-semibold">{manga?.title || 'Reader'}</h1>
             <p className="truncate text-[11.5px] text-white/60">
               Chapter {currentChapter?.chapter || '?'}
+              {activeSource !== 'mangadex' ? ` · ${activeSource}` : ''}
               {files.length > 0 ? ` · Page ${pageIdx + 1} / ${files.length}` : ''}
             </p>
           </div>

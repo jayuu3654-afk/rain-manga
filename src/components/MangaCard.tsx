@@ -22,7 +22,7 @@ export const MangaCard: React.FC<MangaCardProps> = ({ manga, compact, progress, 
     <Link
       to={`/manga/${manga.id}`}
       className={`group relative block shrink-0 snap-start outline-none [contain:layout_style] ${
-        compact ? 'w-[148px] sm:w-[168px]' : 'w-full'
+        compact ? 'w-[126px] sm:w-[162px]' : 'w-full'
       }`}
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-[#111114] border border-white/[0.08] transition-[transform,border-color] duration-200 ease-out group-hover:scale-[1.03] group-hover:border-white/25 will-change-transform">

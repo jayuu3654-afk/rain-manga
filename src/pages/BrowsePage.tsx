@@ -67,13 +67,13 @@ export const BrowsePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-20">
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+    <div className="min-h-screen bg-black pt-20 sm:pt-24 pb-28 md:pb-20">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">Browse</h1>
             <p className="mt-1 text-[14px] text-white/50">
-              Manga, Manhwa & Manhua across every language — powered by MangaDex.
+              Manga, Manhwa & Manhua across every language — MangaDex · WeebCentral · MangaPill · MangaKatana.
             </p>
           </div>
           <select

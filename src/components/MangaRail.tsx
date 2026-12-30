@@ -29,7 +29,7 @@ export const MangaRail: React.FC<MangaRailProps> = ({
   if (!loading && items.length === 0) return null;
 
   return (
-    <section className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12 py-5">
+    <section className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12 py-4 sm:py-5">
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-tight text-white">{title}</h2>

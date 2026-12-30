@@ -24,7 +24,7 @@ export const HeroSpotlight: React.FC<{ items: MangaSummary[] }> = ({ items }) =>
   const saved = Boolean(getLibraryStatus(current.id));
 
   return (
-    <section className="relative h-[74vh] min-h-[520px] max-h-[760px] w-full overflow-hidden bg-black">
+    <section className="relative h-[60vh] sm:h-[70vh] min-h-[420px] max-h-[760px] w-full overflow-hidden bg-black">
       <AnimatePresence mode="wait">
         <motion.div
           key={current.id}
@@ -64,36 +64,36 @@ export const HeroSpotlight: React.FC<{ items: MangaSummary[] }> = ({ items }) =>
             <span className="capitalize">· {current.status}</span>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl font-bold tracking-[-0.035em] text-white leading-[1.04]">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] text-white leading-[1.06]">
             {current.title}
           </h1>
 
           {current.tags.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {current.tags.slice(0, 4).map((t) => (
-                <span key={t} className="text-[12px] text-white/65">{t}</span>
+            <div className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-1">
+              {current.tags.slice(0, 3).map((t) => (
+                <span key={t} className="text-[11.5px] sm:text-[12px] text-white/65">{t}</span>
               ))}
             </div>
           )}
 
-          <p className="mt-4 line-clamp-3 max-w-xl text-[15px] leading-relaxed text-white/75">
+          <p className="mt-3 line-clamp-2 sm:line-clamp-3 max-w-xl text-[13.5px] sm:text-[15px] leading-relaxed text-white/75">
             {current.description}
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-5 sm:mt-7 flex flex-wrap items-center gap-2.5 sm:gap-3">
             <Link
               to={`/manga/${current.id}`}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-[14px] font-semibold text-black hover:bg-white/90 transition"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 sm:px-7 py-2.5 sm:py-3 text-[13px] sm:text-[14px] font-semibold text-black hover:bg-white/90 transition"
             >
               <BookOpen className="h-4 w-4" />
               Start Reading
             </Link>
             <button
               onClick={() => updateLibrary(current, saved ? null : 'reading')}
-              className="inline-flex items-center gap-2 rounded-full glass-pill px-6 py-3 text-[14px] font-medium text-white hover:bg-white/15 transition"
+              className="inline-flex items-center gap-2 rounded-full glass-pill px-4 sm:px-6 py-2.5 sm:py-3 text-[13px] sm:text-[14px] font-medium text-white hover:bg-white/15 transition"
             >
               {saved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-              {saved ? 'In Library' : 'Add to Library'}
+              {saved ? 'Saved' : 'Library'}
             </button>
           </div>
 
