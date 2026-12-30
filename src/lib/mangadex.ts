@@ -1,7 +1,36 @@
-import { ChapterItem, ChapterPages, MangaSummary } from '../types/manga';
+import { ChapterItem, ChapterPages, MangaSource, MangaSummary } from '../types/manga';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const CUSTOM_PROXY = import.meta.env.VITE_PROXY_URL as string | undefined;
+
+export const MANGA_SOURCES: Array<{ id: MangaSource; label: string; hint: string }> = [
+  { id: 'mangadex', label: 'MangaDex', hint: 'Multi-lang official API' },
+  { id: 'weebcentral', label: 'WeebCentral', hint: 'HD English & Manhwa' },
+  { id: 'mangapill', label: 'MangaPill', hint: 'Fast English backup' },
+  { id: 'mangakatana', label: 'MangaKatana', hint: 'Archive backup' },
+];
+
+export const FALLBACK_SOURCES: MangaSource[] = ['weebcentral', 'mangapill', 'mangakatana'];
+
+export function encodeChapterParam(id: string): string {
+  const bytes = new TextEncoder().encode(id);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function decodeChapterParam(param: string): string {
+  if (/^[0-9a-f-]{32,36}$/i.test(param)) return param;
+  try {
+    const padded = param.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(param.length / 4) * 4, '=');
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return param;
+  }
+}
 
 export const MANGA_LANGUAGES = [
   { code: 'en', label: 'English', flag: '🇺🇸' },
@@ -248,6 +277,135 @@ export async function getChapterPages(chapterId: string): Promise<ChapterPages> 
 }
 
 export function buildPageUrl(pages: ChapterPages, file: string, dataSaver: boolean): string {
+  if (pages.directPages && pages.directPages.length > 0) return file;
   const folder = dataSaver ? 'data-saver' : 'data';
   return proxyImageUrl(`${pages.baseUrl}/${folder}/${pages.hash}/${file}`);
+}
+
+function buildSourceEndpoints(path: string): string[] {
+  const list: string[] = [];
+  if (CUSTOM_PROXY) {
+    list.push(`${CUSTOM_PROXY.replace(/\/$/, '')}${path}`);
+  }
+  if (SUPABASE_URL) {
+    list.push(`${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/mangadex-proxy${path}`);
+  }
+  if (import.meta.env.DEV) {
+    list.push(`/api/sources${path}`);
+  }
+  return list;
+}
+
+export async function getExternalChapters(
+  source: Exclude<MangaSource, 'mangadex'>,
+  title: string,
+  order: 'desc' | 'asc' = 'desc'
+): Promise<{ matchedTitle?: string; chapters: ChapterItem[] }> {
+  const qs = new URLSearchParams({ source, title: title.trim() });
+  const cacheKey = `ext-ch:${source}:${title.trim().toLowerCase()}`;
+  const hit = cache.get(cacheKey);
+  let chapters: ChapterItem[] = [];
+  let matchedTitle: string | undefined;
+
+  if (hit && hit.expires > Date.now()) {
+    const val = hit.data as { matchedTitle?: string; chapters: ChapterItem[] };
+    chapters = val.chapters;
+    matchedTitle = val.matchedTitle;
+  } else {
+    let lastErr: unknown = null;
+    for (const url of buildSourceEndpoints(`/chapters?${qs.toString()}`)) {
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 16000);
+        const res = await fetch(url, { signal: controller.signal });
+        window.clearTimeout(timer);
+        if (!res.ok) {
+          lastErr = new Error(`HTTP ${res.status}`);
+          continue;
+        }
+        const data = (await res.json()) as {
+          matchedTitle?: string;
+          chapters?: Array<{ id: string; chapter?: string; title?: string; url?: string }>;
+        };
+        matchedTitle = data.matchedTitle;
+        chapters = (data.chapters || []).map((c) => ({
+          id: c.id,
+          chapter: c.chapter,
+          title: c.title,
+          translatedLanguage: 'en',
+          pages: 0,
+          publishAt: '',
+          scanlationGroup: source,
+          source,
+        }));
+        cache.set(cacheKey, { data: { matchedTitle, chapters }, expires: Date.now() + 300_000 });
+        lastErr = null;
+        break;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (lastErr) throw lastErr instanceof Error ? lastErr : new Error(`${source} chapters failed`);
+  }
+
+  const sorted = [...chapters].sort((a, b) => {
+    const na = parseFloat(a.chapter || '0') || 0;
+    const nb = parseFloat(b.chapter || '0') || 0;
+    return order === 'desc' ? nb - na : na - nb;
+  });
+  return { matchedTitle, chapters: sorted };
+}
+
+export async function getExternalPages(
+  source: Exclude<MangaSource, 'mangadex'>,
+  chapterId: string
+): Promise<ChapterPages> {
+  const qs = new URLSearchParams({ source, chapterId });
+  const cacheKey = `ext-pg:${source}:${chapterId}`;
+  const hit = cache.get(cacheKey);
+  if (hit && hit.expires > Date.now()) return hit.data as ChapterPages;
+
+  let lastErr: unknown = null;
+  for (const url of buildSourceEndpoints(`/pages?${qs.toString()}`)) {
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 16000);
+      const res = await fetch(url, { signal: controller.signal });
+      window.clearTimeout(timer);
+      if (!res.ok) {
+        lastErr = new Error(`HTTP ${res.status}`);
+        continue;
+      }
+      const data = (await res.json()) as { pages?: string[] };
+      const proxied = (data.pages || []).map((p) => {
+        if (p.startsWith('/api/sources/') || p.includes('/functions/v1/mangadex-proxy')) return p;
+        const ref =
+          source === 'weebcentral'
+            ? 'https://weebcentral.com/'
+            : source === 'mangapill'
+            ? 'https://mangapill.com/'
+            : 'https://mangakatana.com/';
+        if (CUSTOM_PROXY) {
+          return `${CUSTOM_PROXY.replace(/\/$/, '')}?img=${encodeURIComponent(p)}&ref=${encodeURIComponent(ref)}`;
+        }
+        if (SUPABASE_URL) {
+          return `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/mangadex-proxy?img=${encodeURIComponent(p)}&ref=${encodeURIComponent(ref)}`;
+        }
+        return `/api/sources/img?url=${encodeURIComponent(p)}&ref=${encodeURIComponent(ref)}`;
+      });
+      const out: ChapterPages = {
+        baseUrl: '',
+        hash: '',
+        data: proxied,
+        dataSaver: proxied,
+        directPages: proxied,
+        source,
+      };
+      cache.set(cacheKey, { data: out, expires: Date.now() + 300_000 });
+      return out;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(`${source} pages failed`);
 }

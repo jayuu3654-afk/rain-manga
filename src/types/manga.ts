@@ -1,3 +1,4 @@
+export type MangaSource = 'mangadex' | 'weebcentral' | 'mangapill' | 'mangakatana';
 export type LibraryStatus = 'reading' | 'plan' | 'completed';
 export type ReaderMode = 'vertical' | 'page';
 export type ReaderTheme = 'oled' | 'dark' | 'sepia' | 'light';
@@ -27,6 +28,7 @@ export interface ChapterItem {
   pages: number;
   publishAt: string;
   scanlationGroup?: string;
+  source?: MangaSource;
 }
 
 export interface ChapterPages {
@@ -34,6 +36,8 @@ export interface ChapterPages {
   hash: string;
   data: string[];
   dataSaver: string[];
+  directPages?: string[];
+  source?: MangaSource;
 }
 
 export interface LibraryEntry {

@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { BookOpen, Library, Search } from 'lucide-react';
+import { BookOpen, Download, Library, Search } from 'lucide-react';
 import { useManga } from '../context/MangaContext';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 const links = [
   { to: '/', label: 'Home' },
@@ -13,12 +18,22 @@ const links = [
 export const Navbar: React.FC = () => {
   const { setSearchOpen } = useManga();
   const [scrolled, setScrolled] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
   return (
@@ -57,6 +72,19 @@ export const Navbar: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          {installPrompt && (
+            <button
+              onClick={async () => {
+                await installPrompt.prompt();
+                await installPrompt.userChoice;
+                setInstallPrompt(null);
+              }}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#2997FF] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1f88f0] transition"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Install App
+            </button>
+          )}
           <button
             onClick={() => setSearchOpen(true)}
             className="flex items-center gap-2 rounded-full bg-white/[0.08] px-3.5 py-1.5 text-[13px] text-white/80 border border-white/10 hover:bg-white/[0.15] hover:text-white transition"

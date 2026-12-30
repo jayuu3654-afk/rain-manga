@@ -5,11 +5,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns,
+  Download,
   Loader2,
   ScrollText,
   SlidersHorizontal,
 } from 'lucide-react';
 import { buildPageUrl, getChapterPages, getMangaChapters, getMangaDetail } from '../lib/mangadex';
+import { downloadChapterCbz } from '../lib/downloader';
 import { ChapterItem, ChapterPages, MangaSummary, ReaderTheme, ReaderWidth } from '../types/manga';
 import { useManga } from '../context/MangaContext';
 
@@ -40,6 +42,7 @@ export const ReaderPage: React.FC = () => {
   const [pageIdx, setPageIdx] = useState(0);
   const [showHud, setShowHud] = useState(true);
   const [showOptions, setShowOptions] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const currentChapter = useMemo(
     () => chapters.find((c) => c.id === chapterId),
@@ -144,6 +147,28 @@ export const ReaderPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            disabled={downloading || !chapterId || !manga}
+            onClick={async () => {
+              if (!chapterId || !manga || downloading) return;
+              setDownloading(true);
+              try {
+                await downloadChapterCbz(
+                  manga.title,
+                  currentChapter || { id: chapterId, chapter: '?' },
+                  settings.dataSaver
+                );
+              } finally {
+                setDownloading(false);
+              }
+            }}
+            title="Download full chapter as CBZ"
+            className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1.5 text-[12px] font-medium hover:bg-white/20 disabled:opacity-45"
+          >
+            {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">CBZ</span>
+          </button>
+
           <button
             onClick={() => updateSettings({ ...settings, mode: settings.mode === 'vertical' ? 'page' : 'vertical' })}
             className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1.5 text-[12px] font-medium hover:bg-white/20"

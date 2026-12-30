@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDownUp, ArrowLeft, BookOpen, Globe2, Loader2 } from 'lucide-react';
+import { ArrowDownUp, ArrowLeft, BookOpen, Download, Globe2, Loader2 } from 'lucide-react';
 import { getMangaChapters, getMangaDetail, MANGA_LANGUAGES } from '../lib/mangadex';
+import { downloadChapterCbz, downloadChaptersBundleZip, DownloadProgress } from '../lib/downloader';
 import { ChapterItem, LibraryStatus, MangaSummary } from '../types/manga';
 import { useManga } from '../context/MangaContext';
 
@@ -17,6 +18,8 @@ export const DetailPage: React.FC = () => {
   const [lang, setLang] = useState(settings.preferredLang || 'en');
   const [order, setOrder] = useState<'desc' | 'asc'>('desc');
   const [autoFallbackMsg, setAutoFallbackMsg] = useState<string | null>(null);
+  const [dlProgress, setDlProgress] = useState<DownloadProgress | null>(null);
+  const [dlBusy, setDlBusy] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -162,6 +165,31 @@ export const DetailPage: React.FC = () => {
                 <option value="plan" className="bg-[#111]">🔖 Plan to Read</option>
                 <option value="completed" className="bg-[#111]">✅ Completed</option>
               </select>
+
+              {chapters.length > 0 && (
+                <button
+                  disabled={dlBusy}
+                  onClick={async () => {
+                    if (dlBusy) return;
+                    setDlBusy(true);
+                    try {
+                      await downloadChaptersBundleZip(
+                        manga.title,
+                        chapters,
+                        settings.dataSaver,
+                        setDlProgress
+                      );
+                    } finally {
+                      setDlBusy(false);
+                      setDlProgress(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full glass-pill px-5 py-3 text-[13.5px] font-medium text-white hover:bg-white/15 disabled:opacity-60 transition"
+                >
+                  {dlBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  {dlProgress ? dlProgress.label : `Download All (${chapters.length})`}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -231,9 +259,30 @@ export const DetailPage: React.FC = () => {
                       <span className="text-[13.5px] font-semibold text-white">
                         Chapter {ch.chapter || '?'}
                       </span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase text-white/70">
-                        {ch.translatedLanguage}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase text-white/70">
+                          {ch.translatedLanguage}
+                        </span>
+                        <button
+                          type="button"
+                          title="Download Chapter (.cbz)"
+                          onClick={async (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (dlBusy) return;
+                            setDlBusy(true);
+                            try {
+                              await downloadChapterCbz(manga.title, ch, settings.dataSaver, setDlProgress);
+                            } finally {
+                              setDlBusy(false);
+                              setDlProgress(null);
+                            }
+                          }}
+                          className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white/75 hover:bg-white hover:text-black transition"
+                        >
+                          <Download className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
                     {ch.title && <p className="mt-0.5 truncate text-[12px] text-white/60">{ch.title}</p>}
                     <p className="mt-1 text-[11px] text-white/40">
