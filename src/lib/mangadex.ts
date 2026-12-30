@@ -240,13 +240,15 @@ export async function getMangaChapters(
         translatedLanguage: string;
         pages: number;
         publishAt: string;
+        externalUrl?: string | null;
       };
       relationships?: Array<{ type: string; attributes?: { name?: string } }>;
     }>;
   }>(`/manga/${encodeURIComponent(mangaId)}/feed?${qs.toString()}`, 120_000);
 
   return (res.data || [])
-    .filter((c) => c.attributes.pages > 0)
+    // Skip official external-link placeholder cards (e.g. 1-page "Read on Manga UP!" notices)
+    .filter((c) => !c.attributes.externalUrl && c.attributes.pages > 1)
     .map((c) => {
       const group = c.relationships?.find((r) => r.type === 'scanlation_group')?.attributes?.name;
       return {
