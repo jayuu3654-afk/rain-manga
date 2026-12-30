@@ -58,6 +58,7 @@ export const ReaderPage: React.FC = () => {
   const [showHud, setShowHud] = useState(true);
   const [showOptions, setShowOptions] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [dlLabel, setDlLabel] = useState<string | null>(null);
 
   const currentChapter = useMemo(
     () => chapters.find((c) => c.id === chapterId),
@@ -175,21 +176,26 @@ export const ReaderPage: React.FC = () => {
             onClick={async () => {
               if (!chapterId || !manga || downloading) return;
               setDownloading(true);
+              setDlLabel('Starting...');
               try {
                 await downloadChapterCbz(
                   manga.title,
                   currentChapter || { id: chapterId, chapter: '?' },
-                  settings.dataSaver
+                  settings.dataSaver,
+                  (p) => setDlLabel(`${p.done}/${p.total}`)
                 );
+              } catch (err) {
+                alert(err instanceof Error ? err.message : 'Download failed');
               } finally {
                 setDownloading(false);
+                setDlLabel(null);
               }
             }}
             title="Download full chapter as CBZ"
-            className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1.5 text-[12px] font-medium hover:bg-white/20 disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1.5 text-[12px] font-medium hover:bg-white/20 disabled:opacity-60"
           >
             {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">CBZ</span>
+            <span>{dlLabel || 'CBZ'}</span>
           </button>
 
           <button
