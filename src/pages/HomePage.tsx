@@ -32,12 +32,19 @@ export const HomePage: React.FC = () => {
         res[i].status === 'fulfilled'
           ? (res[i] as PromiseFulfilledResult<{ items: MangaSummary[] }>).value.items
           : [];
-      setPopular(pick(0));
-      setManhwa(pick(1));
-      setManhua(pick(2));
-      setTopRated(pick(3));
-      setLatest(pick(4));
-      setHindi(pick(5));
+      const seen = new Set<string>();
+      const uniquePick = (i: number) =>
+        pick(i).filter((m) => {
+          if (seen.has(m.id)) return false;
+          seen.add(m.id);
+          return true;
+        });
+      setPopular(uniquePick(0));
+      setManhwa(uniquePick(1));
+      setManhua(uniquePick(2));
+      setTopRated(uniquePick(3));
+      setLatest(uniquePick(4));
+      setHindi(uniquePick(5));
       setLoading(false);
     });
     return () => { active = false; };

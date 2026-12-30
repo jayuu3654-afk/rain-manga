@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { getMangaList, MANGA_LANGUAGES } from '../lib/mangadex';
@@ -19,6 +19,8 @@ export const BrowsePage: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const offsetRef = useRef(0);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setType(params.get('type') || 'all');
@@ -29,6 +31,7 @@ export const BrowsePage: React.FC = () => {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    offsetRef.current = 0;
     getMangaList({
       limit: 24,
       offset: 0,
@@ -38,25 +41,37 @@ export const BrowsePage: React.FC = () => {
       demographic: demo,
       status,
     })
-      .then((res) => { if (active) { setItems(res.items); setTotal(res.total); } })
+      .then((res) => {
+        if (!active) return;
+        const seen = new Set<string>();
+        const unique = res.items.filter((x) => {
+          if (seen.has(x.id)) return false;
+          seen.add(x.id);
+          return true;
+        });
+        setItems(unique);
+        setTotal(res.total);
+        offsetRef.current = res.items.length;
+      })
       .catch(() => { if (active) setItems([]); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [type, lang, demo, status, sort]);
 
-  const loadMore = async () => {
-    if (loadingMore || items.length >= total) return;
+  const loadMore = useCallback(async () => {
+    if (loadingMore || loading || offsetRef.current >= total) return;
     setLoadingMore(true);
     try {
       const res = await getMangaList({
         limit: 24,
-        offset: items.length,
+        offset: offsetRef.current,
         order: sort,
         originalLanguage: type === 'all' ? undefined : [type],
         translatedLanguage: lang,
         demographic: demo,
         status,
       });
+      offsetRef.current += res.items.length;
       setItems((prev) => {
         const seen = new Set(prev.map((x) => x.id));
         return [...prev, ...res.items.filter((x) => !seen.has(x.id))];
@@ -64,7 +79,23 @@ export const BrowsePage: React.FC = () => {
     } finally {
       setLoadingMore(false);
     }
-  };
+  }, [loadingMore, loading, total, sort, type, lang, demo, status]);
+
+  // Auto infinite scroll when approaching bottom of page
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadMore();
+        }
+      },
+      { rootMargin: '600px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [loadMore]);
 
   return (
     <div className="min-h-screen bg-black pt-20 sm:pt-24 pb-28 md:pb-20">
@@ -159,18 +190,17 @@ export const BrowsePage: React.FC = () => {
                 <MangaCard key={m.id} manga={m} />
               ))}
             </div>
-            {items.length < total && (
-              <div className="mt-12 flex justify-center">
-                <button
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                  className="inline-flex items-center gap-2 rounded-full glass-pill px-8 py-3 text-[13.5px] font-medium text-white hover:bg-white/15 disabled:opacity-60"
-                >
-                  {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Load More
-                </button>
-              </div>
-            )}
+            <div ref={sentinelRef} className="mt-10 flex justify-center min-h-[48px]">
+              {loadingMore && (
+                <div className="inline-flex items-center gap-2 rounded-full glass px-5 py-2.5 text-[13px] text-white/75">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading more...
+                </div>
+              )}
+              {!loadingMore && items.length >= total && total > 0 && (
+                <p className="text-[12.5px] text-white/40">You’ve reached the end ({items.length} unique titles)</p>
+              )}
+            </div>
           </>
         )}
       </div>
