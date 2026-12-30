@@ -107,8 +107,13 @@ function proxyImageUrl(directUrl: string): string {
   if (SUPABASE_URL) {
     return `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/mangadex-proxy?img=${encodeURIComponent(directUrl)}`;
   }
-  if (import.meta.env.DEV && directUrl.startsWith('https://uploads.mangadex.org/')) {
-    return directUrl.replace('https://uploads.mangadex.org', '/api/md-covers');
+  if (import.meta.env.DEV) {
+    if (directUrl.startsWith('https://uploads.mangadex.org/')) {
+      return directUrl.replace('https://uploads.mangadex.org', '/api/md-covers');
+    }
+    if (directUrl.includes('mangadex.network') || directUrl.includes('mangadex.org')) {
+      return `/api/md-proxy?url=${encodeURIComponent(directUrl)}`;
+    }
   }
   return directUrl;
 }
