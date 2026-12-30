@@ -99,9 +99,13 @@ export const DetailPage: React.FC = () => {
                   className="h-full w-full object-cover"
                   onError={(e) => {
                     const img = e.currentTarget;
-                    if (!img.dataset.fallback) {
-                      img.dataset.fallback = '1';
-                      img.src = manga.coverUrl!.replace('/api/md-covers', 'https://uploads.mangadex.org').replace('.512.jpg', '');
+                    const step = img.dataset.step || '0';
+                    if (step === '0' && manga.coverUrl) {
+                      img.dataset.step = '1';
+                      img.src = manga.coverUrl.replace('.512.jpg', '.256.jpg');
+                    } else if (step === '1' && manga.coverUrl) {
+                      img.dataset.step = '2';
+                      img.src = manga.coverUrl.replace('.512.jpg', '');
                     }
                   }}
                 />

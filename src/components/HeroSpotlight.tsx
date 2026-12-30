@@ -38,6 +38,7 @@ export const HeroSpotlight: React.FC<{ items: MangaSummary[] }> = ({ items }) =>
             <img
               src={current.coverUrl}
               alt={current.title}
+              referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-center blur-2xl scale-110 opacity-45"
             />
           )}
@@ -111,7 +112,7 @@ export const HeroSpotlight: React.FC<{ items: MangaSummary[] }> = ({ items }) =>
         {current.coverUrl && (
           <Link to={`/manga/${current.id}`} className="hidden md:block w-[220px] lg:w-[250px] shrink-0">
             <div className="aspect-[2/3] overflow-hidden rounded-3xl border border-white/15 shadow-2xl">
-              <img src={current.coverUrl} alt={current.title} className="h-full w-full object-cover" />
+              <img src={current.coverUrl} alt={current.title} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
             </div>
           </Link>
         )}

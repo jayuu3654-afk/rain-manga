@@ -74,8 +74,7 @@ function pickLocalized(map?: Record<string, string>): string {
 function coverUrl(mangaId: string, filename?: string, size: '256' | '512' | 'full' = '512'): string | undefined {
   if (!filename) return undefined;
   const suffix = size === 'full' ? filename : `${filename}.${size}.jpg`;
-  const base = import.meta.env.DEV ? '/api/md-covers' : 'https://uploads.mangadex.org';
-  return `${base}/covers/${mangaId}/${suffix}`;
+  return `https://uploads.mangadex.org/covers/${mangaId}/${suffix}`;
 }
 
 interface RawManga {
